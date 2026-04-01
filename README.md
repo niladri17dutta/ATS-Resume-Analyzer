@@ -1,4 +1,4 @@
-# ResumeIQ — ATS Resume Analyzer
+# ResumeIQ - ATS Resume Analyzer
 
 ResumeIQ is a powerful, locally-hosted tool that uses Natural Language Processing (NLP) to compare your resume against a job description. It extracts meaningful keywords, filters out noise, and calculates an ATS (Applicant Tracking System) match score to help you tailor your resume and land more interviews.
 
