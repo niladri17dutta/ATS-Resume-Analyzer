@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeIQ - ATS Resume Analyzer</title>
+  <meta name="description" content="Instantly analyze your resume against any job description. Get your ATS match score, identify missing keywords, and land more interviews." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Tokens ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:       #09090f;
+      --bg-surface:    #111118;
+      --bg-card:       rgba(255,255,255,.045);
+      --bg-card-hover: rgba(255,255,255,.07);
+      --border:        rgba(255,255,255,.08);
+      --border-focus:  rgba(139,92,246,.6);
+
+      --accent-1: #8b5cf6;   /* violet */
+      --accent-2: #6366f1;   /* indigo */
+      --accent-3: #a78bfa;   /* light violet */
+      --green:    #34d399;
+      --red:      #f87171;
+      --amber:    #fbbf24;
+
+      --text-primary:   #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted:     #475569;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+
+      --shadow-glow: 0 0 40px rgba(139,92,246,.18);
+      --transition: .22s cubic-bezier(.4,0,.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── Background mesh ────────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% -10%, rgba(139,92,246,.22) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 100%, rgba(99,102,241,.18) 0%, transparent 55%);
+      pointer-events: none;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    .wrapper {
+      position: relative; z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 64px 0 48px;
+    }
+
+    .logo-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(139,92,246,.15);
+      border: 1px solid rgba(139,92,246,.3);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--accent-3);
+      margin-bottom: 24px;
+    }
+    .logo-badge svg { width: 14px; height: 14px; }
+
+    header h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #f1f5f9 30%, var(--accent-3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      margin-top: 16px;
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin-left: auto; margin-right: auto;
+    }
+
+    /* ── Cards ───────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 32px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .card:focus-within {
+      border-color: rgba(139,92,246,.35);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .card-label {
+      display: flex; align-items: center; gap: 10px;
+      font-size: .8rem;
+      font-weight: 600;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .card-label .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      flex-shrink: 0;
+    }
+
+    /* ── Grid ────────────────────────────────────────────────────────────── */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 640px) { .input-grid { grid-template-columns: 1fr; } }
+
+    /* ── Drop Zone ───────────────────────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition);
+      text-align: center;
+      min-height: 220px;
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent-1);
+      background: rgba(139,92,246,.06);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .drop-icon {
+      width: 52px; height: 52px;
+      background: rgba(139,92,246,.12);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      transition: background var(--transition), transform var(--transition);
+    }
+    .drop-zone:hover .drop-icon { background: rgba(139,92,246,.22); transform: scale(1.07); }
+    .drop-icon svg { width: 24px; height: 24px; color: var(--accent-3); }
+    .drop-title { font-weight: 600; font-size: .95rem; }
+    .drop-sub { font-size: .8rem; color: var(--text-muted); }
+    .file-selected { font-size: .82rem; color: var(--accent-3); font-weight: 500; margin-top: 4px; }
+
+    /* ── Textarea ─────────────────────────────────────────────────────────── */
+    textarea {
+      width: 100%; height: 220px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: .9rem;
+      line-height: 1.65;
+      padding: 16px;
+      resize: vertical;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+    textarea::placeholder { color: var(--text-muted); }
+    textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(139,92,246,.12);
+    }
+
+    /* ── Button ──────────────────────────────────────────────────────────── */
+    .btn-analyze {
+      width: 100%;
+      padding: 16px 32px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: .02em;
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn-analyze::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.12), transparent);
+    }
+    .btn-analyze:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(139,92,246,.45);
+    }
+    .btn-analyze:active:not(:disabled) { transform: translateY(0); }
+    .btn-analyze:disabled { opacity: .55; cursor: not-allowed; }
+
+    /* ── Spinner ─────────────────────────────────────────────────────────── */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ───────────────────────────────────────────────────────────── */
+    .error-banner {
+      display: none;
+      background: rgba(248,113,113,.08);
+      border: 1px solid rgba(248,113,113,.25);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      color: var(--red);
+      font-size: .88rem;
+      font-weight: 500;
+      margin-top: 16px;
+      align-items: center; gap: 10px;
+    }
+    .error-banner.show { display: flex; }
+    .error-banner svg { flex-shrink: 0; width: 18px; height: 18px; }
+
+    /* ── Results ─────────────────────────────────────────────────────────── */
+    #results-section {
+      margin-top: 32px;
+      display: none;
+      animation: fadeUp .45s ease both;
+    }
+    #results-section.show { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Score ring */
+    .results-top {
+      display: flex; align-items: center; gap: 36px; flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .score-ring-wrap {
+      flex-shrink: 0;
+      position: relative; width: 148px; height: 148px;
+    }
+    .score-ring-wrap svg { transform: rotate(-90deg); }
+    .score-ring-bg   { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 10; }
+    .score-ring-fill {
+      fill: none; stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1), stroke .6s ease;
+    }
+    .score-ring-text {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .score-number {
+      font-size: 2rem; font-weight: 800; line-height: 1;
+      background: linear-gradient(135deg, #f1f5f9, var(--accent-3));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .score-unit { font-size: .72rem; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+
+    .score-meta { flex: 1; min-width: 200px; }
+    .score-label {
+      font-size: 1.35rem; font-weight: 700;
+      background: linear-gradient(135deg, #f1f5f9, var(--accent-3));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .score-desc { font-size: .88rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.55; }
+
+    .stat-pills {
+      display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap;
+    }
+    .stat-pill {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: .8rem; font-weight: 600;
+    }
+    .stat-pill.matched { background: rgba(52,211,153,.12); color: var(--green); }
+    .stat-pill.missing { background: rgba(248,113,113,.12); color: var(--red); }
+    .stat-pill .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    /* Keyword sections */
+    .kw-section { margin-top: 24px; }
+    .kw-header {
+      display: flex; align-items: center; gap: 10px;
+      font-size: .78rem; font-weight: 600; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .kw-strip {
+      height: 2px; border-radius: 1px; flex: 1;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      display: inline-flex; align-items: center;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: .8rem; font-weight: 500;
+      border: 1px solid;
+      transition: transform var(--transition), box-shadow var(--transition);
+      cursor: default;
+    }
+    .chip:hover { transform: translateY(-2px); }
+    .chip.matched-chip {
+      background: rgba(52,211,153,.08);
+      border-color: rgba(52,211,153,.25);
+      color: var(--green);
+    }
+    .chip.matched-chip:hover { box-shadow: 0 4px 16px rgba(52,211,153,.18); }
+    .chip.missing-chip {
+      background: rgba(248,113,113,.08);
+      border-color: rgba(248,113,113,.22);
+      color: var(--red);
+    }
+    .chip.missing-chip:hover { box-shadow: 0 4px 16px rgba(248,113,113,.18); }
+    .chip.neutral-chip {
+      background: rgba(139,92,246,.07);
+      border-color: rgba(139,92,246,.2);
+      color: var(--accent-3);
+    }
+    .empty-hint { font-size: .82rem; color: var(--text-muted); font-style: italic; }
+
+    /* AI Feedback Section */
+    .ai-section { margin-top: 36px; padding-top: 24px; border-top: 1px dashed var(--border); }
+    .ai-header {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 1.05rem; font-weight: 700; color: var(--text-primary);
+      margin-bottom: 16px;
+    }
+    .ai-header svg { color: var(--accent-1); }
+    .ai-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .ai-list li {
+      position: relative; padding-left: 24px;
+      font-size: .92rem; color: #cbd5e1; line-height: 1.6;
+    }
+    .ai-list li::before {
+      content: '✦'; position: absolute; left: 0; top: 1px;
+      color: var(--accent-3); font-size: 1rem;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding-top: 60px;
+      font-size: .78rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrapper">
+
+    <!-- ── Header ─────────────────────────────────────────────────────────── -->
+    <header>
+      <div class="logo-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/>
+        </svg>
+        ATS Resume Analyzer
+      </div>
+      <h1>Land More Interviews<br/>with ResumeIQ</h1>
+      <p>Upload your resume and paste a job description. We'll score your match and surface the missing keywords in seconds.</p>
+    </header>
+
+    <!-- ── Input Card ──────────────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="input-grid">
+
+        <!-- Resume upload -->
+        <div>
+          <div class="card-label"><span class="dot"></span>Your Resume</div>
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="resumeFile" accept=".pdf" aria-label="Upload resume PDF" />
+            <div class="drop-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <span class="drop-title">Drop your PDF here</span>
+            <span class="drop-sub">or click to browse — max 5 MB</span>
+            <span class="file-selected" id="fileLabel" style="display:none"></span>
+          </div>
+        </div>
+
+        <!-- Job description -->
+        <div>
+          <div class="card-label"><span class="dot"></span>Job Description</div>
+          <textarea
+            id="jobDesc"
+            placeholder="Paste the full job description here - requirements, responsibilities, and skills sections work best…"
+            aria-label="Job description"
+          ></textarea>
+        </div>
+
+      </div>
+
+      <!-- Analyze button -->
+      <button id="analyzeBtn" class="btn-analyze" aria-label="Analyze resume">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        Analyze My Resume
+      </button>
+
+      <!-- Error banner -->
+      <div class="error-banner" id="errorBanner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="errorText"></span>
+      </div>
+    </div>
+
+    <!-- ── Results ─────────────────────────────────────────────────────────── -->
+    <section id="results-section" aria-live="polite">
+      <div class="card">
+
+        <!-- Score ring + summary -->
+        <div class="results-top">
+          <div class="score-ring-wrap">
+            <svg width="148" height="148" viewBox="0 0 148 148">
+              <circle class="score-ring-bg" cx="74" cy="74" r="64"/>
+              <circle class="score-ring-fill" id="ringFill" cx="74" cy="74" r="64"
+                stroke-dasharray="402.12" stroke-dashoffset="402.12"/>
+            </svg>
+            <div class="score-ring-text">
+              <span class="score-number" id="scoreNumber">0</span>
+              <span class="score-unit">/ 100</span>
+            </div>
+          </div>
+
+          <div class="score-meta">
+            <div class="score-label" id="scoreLabel">—</div>
+            <div class="score-desc" id="scoreDesc"></div>
+            <div class="stat-pills">
+              <div class="stat-pill matched">
+                <span class="pill-dot"></span>
+                <span id="matchedCount">0</span>&nbsp;Matched
+              </div>
+              <div class="stat-pill missing">
+                <span class="pill-dot"></span>
+                <span id="missingCount">0</span>&nbsp;Missing
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Matched keywords -->
+        <div class="kw-section">
+          <div class="kw-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Matched Keywords
+            <div class="kw-strip"></div>
+          </div>
+          <div class="chip-grid" id="matchedChips"></div>
+        </div>
+
+        <!-- Missing keywords -->
+        <div class="kw-section" style="margin-top:28px">
+          <div class="kw-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Missing Keywords
+            <div class="kw-strip"></div>
+          </div>
+          <div class="chip-grid" id="missingChips"></div>
+        </div>
+
+        <!-- AI Insights -->
+        <div class="ai-section" id="aiSection" style="display:none">
+          <div class="ai-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+            AI Insights
+          </div>
+          <ul class="ai-list" id="aiList"></ul>
+        </div>
+
+      </div>
+    </section>
+
+    <footer>
+      Built with ♥ using Python · spaCy · pdfplumber · Flask
+    </footer>
+  </div>
+
+  <!-- ── JavaScript ──────────────────────────────────────────────────────── -->
+  <script>
+    /* ── Elements ──────────────────────────────────────────────────────── */
+    const dropZone    = document.getElementById('dropZone');
+    const resumeFile  = document.getElementById('resumeFile');
+    const fileLabel   = document.getElementById('fileLabel');
+    const jobDesc     = document.getElementById('jobDesc');
+    const analyzeBtn  = document.getElementById('analyzeBtn');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorText   = document.getElementById('errorText');
+    const resultsSection = document.getElementById('results-section');
+
+    const ringFill    = document.getElementById('ringFill');
+    const scoreNumber = document.getElementById('scoreNumber');
+    const scoreLabel  = document.getElementById('scoreLabel');
+    const scoreDesc   = document.getElementById('scoreDesc');
+    const matchedCount = document.getElementById('matchedCount');
+    const missingCount = document.getElementById('missingCount');
+    const matchedChips = document.getElementById('matchedChips');
+    const missingChips = document.getElementById('missingChips');
+    const aiSection    = document.getElementById('aiSection');
+    const aiList       = document.getElementById('aiList');
+
+    const CIRCUMFERENCE = 2 * Math.PI * 64; // 402.12
+
+    /* ── Drag & Drop ───────────────────────────────────────────────────── */
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) setFile(file);
+    });
+
+    resumeFile.addEventListener('change', () => {
+      if (resumeFile.files[0]) setFile(resumeFile.files[0]);
+    });
+
+    function setFile(file) {
+      if (file.type !== 'application/pdf') { showError('Only PDF files are accepted.'); return; }
+      if (file.size > 5 * 1024 * 1024)    { showError('File exceeds the 5 MB limit.');  return; }
+      resumeFile._selectedFile = file;
+      fileLabel.textContent = `✓  ${file.name}`;
+      fileLabel.style.display = 'block';
+      hideError();
+    }
+
+    /* ── Helpers ───────────────────────────────────────────────────────── */
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorBanner.classList.add('show');
+    }
+    function hideError() { errorBanner.classList.remove('show'); }
+
+    function setLoading(loading) {
+      if (loading) {
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = '<div class="spinner"></div> Analyzing…';
+      } else {
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          Analyze My Resume`;
+      }
+    }
+
+    function scoreDetails(score) {
+      if (score >= 85) return { label: 'Excellent Match 🎉', desc: 'Your resume aligns very well with this role. You are a strong candidate — apply with confidence.', color: '#34d399' };
+      if (score >= 65) return { label: 'Good Match ✅',      desc: 'Solid alignment. Add the missing keywords below to further strengthen your application.', color: '#a78bfa' };
+      if (score >= 40) return { label: 'Moderate Match ⚠️', desc: 'Some key terms are missing. Consider tailoring your resume to include the highlighted keywords.', color: '#fbbf24' };
+      return           { label: 'Low Match ❌',              desc: 'Significant gaps found. Revisiting your resume with the missing keywords can greatly improve ATS ranking.', color: '#f87171' };
+    }
+
+    function animateNumber(el, target, duration = 1000) {
+      const start = performance.now();
+      const from  = parseInt(el.textContent) || 0;
+      function step(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const ease = t < .5 ? 2*t*t : -1+(4-2*t)*t;
+        el.textContent = Math.round(from + (target - from) * ease);
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function renderChips(container, words, cls) {
+      container.innerHTML = '';
+      if (!words.length) {
+        container.innerHTML = `<span class="empty-hint">None found.</span>`;
+        return;
+      }
+      words.forEach(w => {
+        const chip = document.createElement('span');
+        chip.className = `chip ${cls}`;
+        chip.textContent = w;
+        container.appendChild(chip);
+      });
+    }
+
+    /* ── Analyze ───────────────────────────────────────────────────────── */
+    analyzeBtn.addEventListener('click', async () => {
+      hideError();
+
+      const file = resumeFile._selectedFile || resumeFile.files[0];
+      const jd   = jobDesc.value.trim();
+
+      if (!file) { showError('Please upload your resume PDF.'); return; }
+      if (!jd)   { showError('Please paste a job description.'); return; }
+
+      const formData = new FormData();
+      formData.append('resume', file);
+      formData.append('job_description', jd);
+
+      setLoading(true);
+      resultsSection.classList.remove('show');
+
+      try {
+        const res  = await fetch('http://localhost:5000/analyze', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok) { showError(data.error || `Server error (${res.status})`); return; }
+
+        const score   = data.score ?? 0;
+        const matched = data.matched ?? [];
+        const missing = data.missing ?? [];
+        const details = scoreDetails(score);
+
+        /* Ring */
+        const offset = CIRCUMFERENCE - (score / 100) * CIRCUMFERENCE;
+        ringFill.style.stroke = details.color;
+        ringFill.style.strokeDashoffset = offset;
+
+        /* Counter */
+        animateNumber(scoreNumber, Math.round(score));
+
+        /* Labels */
+        scoreLabel.textContent = details.label;
+        scoreDesc.textContent  = details.desc;
+        matchedCount.textContent = matched.length;
+        missingCount.textContent = missing.length;
+
+        /* chips */
+        renderChips(matchedChips, matched, 'matched-chip');
+        renderChips(missingChips, missing, 'missing-chip');
+
+        /* AI Feedback */
+        const feedback = data.ai_feedback ?? [];
+        if (feedback.length > 0) {
+          aiList.innerHTML = '';
+          feedback.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            aiList.appendChild(li);
+          });
+          aiSection.style.display = 'block';
+        } else {
+          aiSection.style.display = 'none';
+        }
+
+        resultsSection.classList.add('show');
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      } catch (err) {
+        showError('Could not reach the server. Make sure the Flask backend is running on port 5000.');
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>

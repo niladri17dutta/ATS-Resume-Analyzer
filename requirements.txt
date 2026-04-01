@@ -1,0 +1,6 @@
+flask
+flask-cors
+spacy
+pdfplumber
+openai
+python-dotenv
